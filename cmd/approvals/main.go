@@ -44,7 +44,7 @@ func main() {
 	//get config
 	cfg, err := config.GetConfig(*dev, *envFile)
 	if err != nil {
-		log.Fatal(fmt.Sprintf("error on getting config: %s", err))
+		log.Fatalf("error on getting config: %s", err)
 	}
 
 	logger, err := zap.NewDevelopment()
