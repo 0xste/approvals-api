@@ -21,10 +21,10 @@ repos:
       - id: conventional-pre-commit
         stages: [commit-msg]
   - repo: local
-    hooks: # need protoc, so run by hand: pre-commit run --hook-stage manual
+    hooks: # slow, so run by hand: pre-commit run --hook-stage manual
       - id: gen-proto
         name: gen-proto
         language: system
-        entry: make gen-proto gen-gateway gen-openapi
+        entry: make gen-all
         pass_filenames: false
         stages: [manual]

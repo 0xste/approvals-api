@@ -3,10 +3,10 @@ package grpc
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	pkgerrors "github.com/pkg/errors"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -24,8 +24,8 @@ func TestErrors(t *testing.T) {
 		want codes.Code
 	}{
 		{name: "none", err: nil, want: codes.OK},
-		{name: "validation", err: pkgerrors.Wrap(validation.Errors{"name": errors.New("required")}, "create"), want: codes.InvalidArgument},
-		{name: "not found", err: pkgerrors.Wrap(missing{}, "get"), want: codes.NotFound},
+		{name: "validation", err: fmt.Errorf("create: %w", validation.Errors{"name": errors.New("required")}), want: codes.InvalidArgument},
+		{name: "not found", err: fmt.Errorf("get: %w", missing{}), want: codes.NotFound},
 		{name: "status", err: status.Error(codes.Unimplemented, "later"), want: codes.Unimplemented},
 		{name: "other", err: errors.New("database password rejected"), want: codes.Internal},
 	}

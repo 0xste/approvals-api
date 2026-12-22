@@ -2,10 +2,11 @@ package grpc
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
-	"github.com/pkg/errors"
+
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -46,15 +47,13 @@ func Errors(log *zap.Logger) grpc.UnaryServerInterceptor {
 		}
 
 		var validationErrs validation.Errors
-		ok := errors.As(errors.Cause(err), &validationErrs)
-		if ok {
+		if errors.As(err, &validationErrs) {
 			st := status.New(codes.InvalidArgument, validationErrs.Error())
 			return nil, st.Err()
 		}
 
 		var notFound notFoundError
-		ok = errors.As(errors.Cause(err), &notFound)
-		if ok {
+		if errors.As(err, &notFound) {
 			return nil, status.Error(codes.NotFound, notFound.Error())
 		}
 
@@ -64,14 +63,4 @@ func Errors(log *zap.Logger) grpc.UnaryServerInterceptor {
 	}
 
 	return m
-}
-
-// LogDecider deciding if the gRPC interceptor logs should log.
-func LogDecider(_ string, err error) bool {
-	code := status.Code(err)
-	if code == codes.OK || code == codes.NotFound {
-		return false
-	}
-
-	return true
 }
