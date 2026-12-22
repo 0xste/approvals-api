@@ -2,10 +2,12 @@ package grpc
 
 import (
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
+	"google.golang.org/grpc/codes"
 )
 
 const (
@@ -39,23 +41,22 @@ func NewMetrics(r prometheus.Registerer) *Metrics {
 	}
 }
 
+// entryMetrics returns the start time and the name of the calling method.
 func (s *Server) entryMetrics() (time.Time, string) {
-	return time.Now(), ""
+	return time.Now(), callerName()
 }
 
-func (s *Server) exitMetrics(start time.Time, status string) {
-	s.metrics.requestCount.WithLabelValues(currentFunction(), status).Inc()
-	s.metrics.requestHistogram.WithLabelValues().Observe(float64(time.Since(start).Milliseconds()))
+func (s *Server) exitMetrics(start time.Time, method string) {
+	s.metrics.requestCount.WithLabelValues(method, codes.Unimplemented.String()).Inc()
+	s.metrics.requestHistogram.WithLabelValues(method).Observe(float64(time.Since(start).Milliseconds()))
 }
 
-func currentFunction() string {
-	counter, _, _, success := runtime.Caller(1)
-	if !success {
+// callerName returns the method name of the function that called its caller.
+func callerName() string {
+	counter, _, _, ok := runtime.Caller(2)
+	if !ok {
 		return ""
 	}
-	funcName := runtime.FuncForPC(counter).Name()
-	if funcName == "" {
-		return ""
-	}
-	return funcName
+	name := runtime.FuncForPC(counter).Name()
+	return name[strings.LastIndex(name, ".")+1:]
 }
