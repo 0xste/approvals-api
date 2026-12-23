@@ -28,3 +28,11 @@ repos:
         entry: make gen-all
         pass_filenames: false
         stages: [manual]
+  - repo: local
+    hooks:
+      - id: repo-files
+        name: required repository files
+        language: system
+        entry: scripts/check-repo-files.sh
+        pass_filenames: false
+        always_run: true
