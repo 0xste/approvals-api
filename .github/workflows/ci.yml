@@ -29,4 +29,8 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           pipx run --spec "$PRE_COMMIT" pre-commit run --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/title"
       - run: go test -race ./...
+      - name: Known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: Image builds and runs locked down
+        run: scripts/smoke.sh
       - run: go test -tags e2e -count=1 ./e2e

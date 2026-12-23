@@ -29,6 +29,9 @@ import (
 	"google.golang.org/grpc/keepalive"
 )
 
+// readHeaderTimeout stops slow clients holding connections open.
+const readHeaderTimeout = 5 * time.Second
+
 func main() {
 	dev := pflag.Bool("dev", true, "Development mode")
 	envFile := pflag.String("env-file", "", "Load environment variables from file")
@@ -115,10 +118,11 @@ func run(logger *zap.Logger, cfg *config.Config) error {
 		}
 
 		logger.Info("Starting http gateway server on port: " + cfg.Server.HTTPPort)
-		return http.Serve(httpListener, mux)
+		gateway := &http.Server{Handler: mux, ReadHeaderTimeout: readHeaderTimeout}
+		return gateway.Serve(httpListener)
 	})
 	group.Go(func() error {
-		httpServer := &http.Server{Handler: promhttp.HandlerFor(registry, promhttp.HandlerOpts{}), Addr: cfg.Server.PromPort}
+		httpServer := &http.Server{Handler: promhttp.HandlerFor(registry, promhttp.HandlerOpts{}), Addr: cfg.Server.PromPort, ReadHeaderTimeout: readHeaderTimeout}
 		logger.Info("starting prometheus metric server on port: " + cfg.Server.PromPort)
 		return httpServer.ListenAndServe()
 	})
