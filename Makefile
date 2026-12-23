@@ -11,7 +11,7 @@ PROGRAM_DIRS := ${shell find cmd -mindepth 1 -maxdepth 1 -type d -print}
 TARGETS := $(addprefix $(BUILDDIR)/, $(addprefix $(BINARY_PREFIX), $(notdir $(PROGRAM_DIRS))))
 
 # Go programs are always out of date.
-.PHONY: all $(TARGETS) clean test dep update-tools gen-proto gen-gateway gen-openapi gen-mocks gen-all lint cuke local-db-up product-api-local
+.PHONY: all $(TARGETS) clean test dep gen-proto gen-mocks gen-all lint cuke local-db-up product-api-local
 
 # The normal $GOFLAGS are pulled in automatically by the Go tool.
 # However they don't support arguments with spaces or quoted strings yet.
@@ -47,38 +47,14 @@ test: dep
 .PHONY: dep
 	go mod download
 
-## Protobuf related paths
-PROTO_GEN_PATH = ./proto/gen/
-PROTO_SPEC_PATH = ./proto ./proto/models/*.proto ./proto/*.proto
-PROTO_OPENAPI_PATH = ./openapi
-
-## Generate protobuf files
+## Generate code from proto/. Plugin versions are pinned in buf.gen.yaml.
 .PHONY: gen-proto
 gen-proto:
-	protoc --proto_path ${PROTO_SPEC_PATH} \
-	--go_out=${PROTO_GEN_PATH} --go_opt paths=import \
-	--go-grpc_out ${PROTO_GEN_PATH} --go-grpc_opt paths=source_relative \
-
-## Generate grpc audit files
-.PHONY: gen-gateway
-gen-gateway:
-	protoc --proto_path ${PROTO_SPEC_PATH} \
-		--grpc-gateway_out ${PROTO_GEN_PATH} \
-        --grpc-gateway_opt logtostderr=true \
-        --grpc-gateway_opt paths=import \
-        --grpc-gateway_opt generate_unbound_methods=true
-
-.PHONY: gen-openapi
-gen-openapi:
-	go install ./pkg/protoc-gen-openapi
-	protoc --proto_path ./proto ./proto/approvals.proto \
-		-I. \
-        --openapi_out=./docs/openapi/approvals \
-		--openapi_opt title="Approvals API"
+	go run github.com/bufbuild/buf/cmd/buf@v1.76.0 generate --path proto/approvals.proto --path proto/models
 
 .PHONY: gen-mocks
 gen-mocks:
-	mockery
+	go run github.com/vektra/mockery/v3@v3.9.2
 
 .PHONY: gen-all
-gen-all: gen-proto gen-gateway gen-openapi gen-mocks
+gen-all: gen-proto gen-mocks
