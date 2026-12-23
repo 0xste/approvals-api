@@ -22,6 +22,14 @@ updates:
     groups:
       all:
         patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    commit-message:
+      prefix: chore # passes the title check
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
   - package-ecosystem: pre-commit
     directory: /
     commit-message:
