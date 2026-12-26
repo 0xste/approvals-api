@@ -126,6 +126,14 @@ func OpenDecision(env Envelope, keys []PublicKey) (Decision, Subject, error) {
 	return d, subject, err
 }
 
+// OpenApproval returns the approval in env if its signatures verify. It says nothing about whether the
+// approval can be used: see Check.
+func OpenApproval(env Envelope, keys []PublicKey) (Approval, error) {
+	var a Approval
+	_, err := openStatement(env, keys, ApprovalType, &a)
+	return a, err
+}
+
 // Digest identifies an envelope's signed content.
 func Digest(env Envelope) string {
 	sum := sha256.Sum256(pae(env.PayloadType, env.Payload))

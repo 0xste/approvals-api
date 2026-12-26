@@ -1,6 +1,6 @@
 # Design: cryptographically native approvals
 
-Status: **approved** (2026-12-28). Not yet implemented.
+Status: **approved** and implemented (2026-12-28), except what is listed under Later. The older user, role and function API is unchanged.
 
 ## Intent
 The service issues signed claims that an approval happened, and verifies them. Callers never handle keys.
