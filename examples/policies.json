@@ -1,0 +1,11 @@
+{
+  "policies": [
+    {
+      "name": "production-restore",
+      "version": "1",
+      "resource": "db/prod/*",
+      "actions": ["restore"],
+      "rules": [{ "role": "security", "min": 1 }, { "role": "platform", "min": 2 }]
+    }
+  ]
+}
