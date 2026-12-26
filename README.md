@@ -49,7 +49,6 @@ docker run --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 8080:8
 - Signing keys are files in `DATA_DIR`, with no rotation. Losing them invalidates every approval.
 - The log is not yet anchored outside the service, so it is not evidence against whoever operates it.
 - One instance only, and no rate limiting.
-- People are told apart by a `user_` subject: make sure no machine token can carry one.
 
 Verify where an image was built:
 
