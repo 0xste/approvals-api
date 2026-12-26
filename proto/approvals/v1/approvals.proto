@@ -1,0 +1,227 @@
+syntax = "proto3";
+
+package approvals.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behaviour.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "approvals/v1;approvalsv1";
+
+// Approvals that are signed, logged and verifiable. Callers authenticate with a bearer token: the
+// requester, approver and audience are always taken from it, never from a request body.
+service ApprovalService {
+  // Asks for approval. The service picks the policy from the resource and actions.
+  rpc CreateApproval(CreateApprovalRequest) returns (CreateApprovalResponse) {
+    option (google.api.http) = {post: "/v1/approvals" body: "*"};
+  }
+  rpc GetApproval(GetApprovalRequest) returns (GetApprovalResponse) {
+    option (google.api.http) = {get: "/v1/approvals/{approval_id}"};
+  }
+  // Lists the approvals the caller requested or may decide on.
+  rpc ListApprovals(ListApprovalsRequest) returns (ListApprovalsResponse) {
+    option (google.api.http) = {get: "/v1/approvals"};
+  }
+  // Approves or rejects. People only.
+  rpc Decide(DecideRequest) returns (DecideResponse) {
+    option (google.api.http) = {post: "/v1/approvals/{approval_id}:decide" body: "*"};
+  }
+  // Withdraws a pending request. Requester only.
+  rpc Cancel(CancelRequest) returns (CancelResponse) {
+    option (google.api.http) = {post: "/v1/approvals/{approval_id}:cancel" body: "*"};
+  }
+  // Ends an approval early. The requester or anyone who may decide on it.
+  rpc Revoke(RevokeRequest) returns (RevokeResponse) {
+    option (google.api.http) = {post: "/v1/approvals/{approval_id}:revoke" body: "*"};
+  }
+  // Returns the signed envelopes and proof that the approval is in the log.
+  rpc GetAttestation(GetAttestationRequest) returns (GetAttestationResponse) {
+    option (google.api.http) = {get: "/v1/approvals/{approval_id}/attestation"};
+  }
+  // Checks that an approval covers a use now. Only its audience may ask.
+  rpc Verify(VerifyRequest) returns (VerifyResponse) {
+    option (google.api.http) = {post: "/v1/approvals:verify" body: "*"};
+  }
+  // The public keys, as a JWK Set. Needs no authentication.
+  rpc GetKeys(GetKeysRequest) returns (GetKeysResponse) {
+    option (google.api.http) = {get: "/v1/keys"};
+  }
+  // A signed commitment to the whole log. Needs no authentication.
+  rpc GetCheckpoint(GetCheckpointRequest) returns (GetCheckpointResponse) {
+    option (google.api.http) = {get: "/v1/log/checkpoint"};
+  }
+  rpc GetInclusionProof(GetInclusionProofRequest) returns (GetInclusionProofResponse) {
+    option (google.api.http) = {get: "/v1/log/proofs/inclusion"};
+  }
+  rpc GetConsistencyProof(GetConsistencyProofRequest) returns (GetConsistencyProofResponse) {
+    option (google.api.http) = {get: "/v1/log/proofs/consistency"};
+  }
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_PENDING = 1;
+  STATUS_APPROVED = 2;
+  STATUS_REJECTED = 3;
+  STATUS_EXPIRED = 4;
+  STATUS_CANCELLED = 5;
+  STATUS_REVOKED = 6;
+}
+
+message Approval {
+  string approval_id = 1;
+  Status status = 2;
+  string requester = 3;
+  string audience = 4;
+  string resource = 5;
+  repeated string actions = 6;
+  map<string, string> parameters = 7;
+  string justification = 8;
+  string policy = 9;
+  string policy_version = 10;
+  google.protobuf.Duration lifetime = 11;
+  google.protobuf.Timestamp create_time = 12;
+  // When a pending request lapses, or an approved one stops being valid.
+  google.protobuf.Timestamp expire_time = 13;
+  repeated Decision decisions = 14;
+}
+
+message Decision {
+  string approver = 1;
+  bool approve = 2;
+  google.protobuf.Timestamp decide_time = 3;
+}
+
+message CreateApprovalRequest {
+  string resource = 1 [(google.api.field_behavior) = REQUIRED];
+  repeated string actions = 2 [(google.api.field_behavior) = REQUIRED];
+  // The machine that will accept the approval and may call Verify on it.
+  string audience = 3 [(google.api.field_behavior) = REQUIRED];
+  map<string, string> parameters = 4;
+  // How long the approval stays valid once given. The service's maximum when unset; longer is rejected.
+  google.protobuf.Duration lifetime = 5;
+  string justification = 6;
+}
+message CreateApprovalResponse {
+  Approval approval = 1;
+}
+
+message GetApprovalRequest {
+  string approval_id = 1;
+}
+message GetApprovalResponse {
+  Approval approval = 1;
+}
+
+message ListApprovalsRequest {
+  // At most 100, which is also the default.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+message ListApprovalsResponse {
+  repeated Approval approvals = 1;
+  string next_page_token = 2;
+}
+
+message DecideRequest {
+  string approval_id = 1;
+  bool approve = 2;
+}
+message DecideResponse {
+  Approval approval = 1;
+}
+
+message CancelRequest {
+  string approval_id = 1;
+}
+message CancelResponse {
+  Approval approval = 1;
+}
+
+message RevokeRequest {
+  string approval_id = 1;
+}
+message RevokeResponse {
+  Approval approval = 1;
+}
+
+// A DSSE envelope (https://github.com/secure-systems-lab/dsse).
+message Envelope {
+  string payload_type = 1;
+  bytes payload = 2;
+  repeated Signature signatures = 3;
+}
+message Signature {
+  string keyid = 1;
+  bytes sig = 2;
+}
+
+message LogProof {
+  int64 index = 1;
+  int64 tree_size = 2;
+  repeated bytes hashes = 3;
+  // The signed checkpoint for tree_size.
+  string checkpoint = 4;
+  // The logged bytes, whose hash the proof is for.
+  bytes entry = 5;
+}
+
+message GetAttestationRequest {
+  string approval_id = 1;
+}
+message GetAttestationResponse {
+  Envelope approval = 1;
+  repeated Envelope decisions = 2;
+  LogProof log = 3;
+}
+
+message VerifyRequest {
+  Envelope approval = 1;
+  // Who presented the approval to the caller, which must have authenticated them.
+  string presenter = 2;
+  string resource = 3;
+  string action = 4;
+  map<string, string> parameters = 5;
+}
+message VerifyResponse {
+  bool valid = 1;
+  // Why it is not valid.
+  string reason = 2;
+}
+
+message Key {
+  string kty = 1;
+  string kid = 2;
+  string use = 3;
+  string alg = 4;
+  string crv = 5;
+  string x = 6;
+  string pub = 7;
+}
+message GetKeysRequest {}
+message GetKeysResponse {
+  repeated Key keys = 1;
+}
+
+message GetCheckpointRequest {}
+message GetCheckpointResponse {
+  // In the C2SP tlog-checkpoint format.
+  string checkpoint = 1;
+}
+
+message GetInclusionProofRequest {
+  int64 index = 1;
+  int64 tree_size = 2;
+}
+message GetInclusionProofResponse {
+  repeated bytes hashes = 1;
+}
+
+message GetConsistencyProofRequest {
+  int64 old_size = 1;
+  int64 new_size = 2;
+}
+message GetConsistencyProofResponse {
+  repeated bytes hashes = 1;
+}

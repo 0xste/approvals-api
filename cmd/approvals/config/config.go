@@ -19,6 +19,13 @@ const (
 	confServerRequestTimeout = "SERVER_REQUEST_TIMEOUT"
 
 	confEnv = "ENV"
+
+	// Signed approvals
+	confAuthIssuer  = "AUTH_ISSUER"
+	confPolicyFile  = "POLICY_FILE"
+	confDataDir     = "DATA_DIR"
+	confMaxLifetime = "MAX_LIFETIME"
+	confLogOrigin   = "LOG_ORIGIN"
 )
 
 func init() {
@@ -27,15 +34,34 @@ func init() {
 	viper.SetDefault(confPromPort, ":9090")
 	viper.SetDefault(confServerRequestTimeout, "180s")
 	viper.SetDefault(confEnv, "dev")
+	viper.SetDefault(confDataDir, "data")
+	viper.SetDefault(confMaxLifetime, "1h")
+	viper.SetDefault(confLogOrigin, "approvals")
 
 }
 
 type Config struct {
 	Development bool
 	Server      Server
+	Approvals   Approvals
 }
 
+// Approvals configures the approvals.v1 API, which is served when an issuer and a policy file are set.
+type Approvals struct {
+	Issuer      string
+	PolicyFile  string
+	DataDir     string
+	LogOrigin   string
+	MaxLifetime time.Duration
+}
+
+// Enabled reports whether the API is configured.
+func (a Approvals) Enabled() bool { return a.Issuer != "" }
+
 func (c Config) Validate() error {
+	if (c.Approvals.Issuer == "") != (c.Approvals.PolicyFile == "") {
+		return fmt.Errorf("set both APPROVALS_%s and APPROVALS_%s, or neither", confAuthIssuer, confPolicyFile)
+	}
 	if err := c.Server.Validate(); err != nil {
 		return err
 	}
@@ -91,9 +117,11 @@ func GetConfig(devMode bool, envFile string) (*Config, error) {
 	// Parse duration configs
 	var (
 		requestReadTimeout time.Duration
+		maxLifetime        time.Duration
 	)
 	var durationVariables = map[string]*time.Duration{
 		confServerRequestTimeout: &requestReadTimeout,
+		confMaxLifetime:          &maxLifetime,
 	}
 
 	for param, ptr := range durationVariables {
@@ -113,6 +141,13 @@ func GetConfig(devMode bool, envFile string) (*Config, error) {
 			PromPort:       viper.GetString(confPromPort),
 			RequestTimeout: requestReadTimeout,
 			Env:            viper.GetString(confEnv),
+		},
+		Approvals: Approvals{
+			Issuer:      viper.GetString(confAuthIssuer),
+			PolicyFile:  viper.GetString(confPolicyFile),
+			DataDir:     viper.GetString(confDataDir),
+			LogOrigin:   viper.GetString(confLogOrigin),
+			MaxLifetime: maxLifetime,
 		},
 	}
 
