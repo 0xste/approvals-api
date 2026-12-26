@@ -1,6 +1,6 @@
 # Gating any system on an approval
 
-Status: **proposal, for review**.
+Status: **approved** (2026-12-28). Not yet built.
 
 ## Purpose
 One place where every system asks "was this signed off?". Each system keeps doing its own work and
