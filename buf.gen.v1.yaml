@@ -1,0 +1,14 @@
+# approvals.v1 is generated on its own: its message names clash with the older API in one OpenAPI file.
+version: v2
+plugins:
+  - local: [go, run, "google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12"]
+    out: proto/gen
+  - local: [go, run, "google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2"]
+    out: proto/gen
+    opt: paths=source_relative
+  - local: [go, run, "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.35.0"]
+    out: proto/gen
+  - local: [go, run, ./pkg/protoc-gen-openapi]
+    out: docs/openapi/approvals-v1
+    opt: title=Approvals API
+    strategy: all

@@ -51,6 +51,7 @@ test: dep
 .PHONY: gen-proto
 gen-proto:
 	go run github.com/bufbuild/buf/cmd/buf@v1.76.0 generate --path proto/approvals.proto --path proto/models
+	go run github.com/bufbuild/buf/cmd/buf@v1.76.0 generate --template buf.gen.v1.yaml --path proto/approvals
 
 .PHONY: gen-mocks
 gen-mocks:
