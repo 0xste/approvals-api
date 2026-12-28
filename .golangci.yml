@@ -7,3 +7,5 @@ formatters:
   enable:
     - gofmt
     - goimports
+run:
+  build-tags: [e2e]
