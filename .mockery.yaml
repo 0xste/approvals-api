@@ -1,11 +1,11 @@
-with-expecter: True
-dir: "{{.InterfaceDir}}/mocks"
-mockname: "Mock{{.InterfaceNameSnake}}"
-outpkg: "mock_{{.PackageName}}"
-filename: "{{.InterfaceNameSnake}}.go"
-all: True
+all: true
+dir: '{{.InterfaceDir}}/mocks'
+structname: Mock{{.InterfaceNameSnake}}
+pkgname: mock_{{.SrcPackageName}}
+template: testify
+template-data:
+  unroll-variadic: true
 packages:
-  # proto
   github.com/0xste/approvals-api/proto/gen:
     config:
-      recursive: True
+      recursive: true
