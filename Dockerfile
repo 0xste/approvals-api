@@ -7,6 +7,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /approvals ./cmd/approv
 
 # Nothing but the static binary: no shell, package manager or libc.
 FROM scratch
+LABEL org.opencontainers.image.source=https://github.com/0xste/approvals-api
 COPY --from=build /approvals /approvals
 USER 65532:65532
 EXPOSE 8080 8081 9090
