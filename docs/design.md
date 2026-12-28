@@ -96,7 +96,11 @@ Users, roles and functions stay, renamed to `lower_snake_case` with paging.
 2. Reusable while provenance and scope hold.
 3. Each decision is signed, as well as the result.
 4. Clerk is the first identity provider.
+5. The longest approval lifetime is one global setting, 1 hour by default. A longer request is rejected,
+   not shortened.
 
-## Still open
-- Signing algorithm (`ES256` or `Ed25519`) and which KMS.
-- Longest allowed lifetime for a reusable approval.
+## Proposed, not yet confirmed
+- Sign each envelope twice, with ML-DSA-65 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) and
+  Ed25519, and require both.
+- AWS KMS behind a small signer interface, with a local key for development. Above 4 KB it needs
+  `EXTERNAL_MU`, so the signer hashes first.
