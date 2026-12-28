@@ -45,13 +45,15 @@ func Errors(log *zap.Logger) grpc.UnaryServerInterceptor {
 			return nil, err
 		}
 
-		validationErrs, ok := errors.Cause(err).(validation.Errors)
+		var validationErrs validation.Errors
+		ok := errors.As(errors.Cause(err), &validationErrs)
 		if ok {
 			st := status.New(codes.InvalidArgument, validationErrs.Error())
 			return nil, st.Err()
 		}
 
-		notFound, ok := errors.Cause(err).(notFoundError)
+		var notFound notFoundError
+		ok = errors.As(errors.Cause(err), &notFound)
 		if ok {
 			return nil, status.Error(codes.NotFound, notFound.Error())
 		}

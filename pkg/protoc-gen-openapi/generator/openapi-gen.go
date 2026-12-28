@@ -288,7 +288,7 @@ func (g *OpenAPIv3Generator) buildDocumentV3() (*v3.Document, error) {
 func (g *OpenAPIv3Generator) filterCommentString(c protogen.Comments, removeNewLines bool) string {
 	comment := string(c)
 	if removeNewLines {
-		comment = strings.Replace(comment, "\n", "", -1)
+		comment = strings.ReplaceAll(comment, "\n", "")
 	}
 	comment = g.linterRulePattern.ReplaceAllString(comment, "")
 	return strings.TrimSpace(comment)
