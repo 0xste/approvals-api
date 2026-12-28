@@ -1,6 +1,7 @@
 name: ci
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: re-check the title
   push:
     branches: [main]
 permissions:
@@ -9,6 +10,8 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      PRE_COMMIT: git+https://github.com/pre-commit/pre-commit@65bb884a567e8be6adc51e8bfbcf26f708eb35a2 # v4.7.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -16,6 +19,13 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: test -z "$(gofmt -l .)"
-      - run: go vet ./...
+      - name: Lint (every hook in .pre-commit-config.yaml)
+        run: pipx run --spec "$PRE_COMMIT" pre-commit run --all-files --show-diff-on-failure
+      - name: PR title is a semantic commit
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          pipx run --spec "$PRE_COMMIT" pre-commit run --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/title"
       - run: go test -race ./...
