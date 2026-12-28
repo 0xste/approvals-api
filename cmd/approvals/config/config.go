@@ -2,12 +2,12 @@ package config
 
 import (
 	_ "embed"
+	"fmt"
 	"regexp"
 	"time"
 
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/joho/godotenv"
-	"github.com/pkg/errors"
 	"github.com/spf13/viper"
 )
 
@@ -84,7 +84,7 @@ func GetConfig(devMode bool, envFile string) (*Config, error) {
 
 	if envFile != "" {
 		if err := godotenv.Load(envFile); err != nil {
-			return nil, errors.Wrap(err, "failed to load env file")
+			return nil, fmt.Errorf("failed to load env file: %w", err)
 		}
 	}
 
@@ -99,7 +99,7 @@ func GetConfig(devMode bool, envFile string) (*Config, error) {
 	for param, ptr := range durationVariables {
 		v := viper.GetDuration(param)
 		if v < time.Millisecond {
-			return nil, errors.Errorf("invalid duration for %s: %v", param, v)
+			return nil, fmt.Errorf("invalid duration for %s: %v", param, v)
 		}
 
 		*ptr = v

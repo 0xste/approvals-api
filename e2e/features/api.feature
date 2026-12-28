@@ -21,3 +21,7 @@ Feature: Approvals API over HTTP
   Scenario: Requests are counted by method
     When a client sends GET "/api/v1/user"
     Then the metrics mention "path=\"GetUser\""
+
+  Scenario: gRPC calls are counted
+    When a client sends GET "/api/v1/user"
+    Then the metrics mention "grpc_server_handled_total"

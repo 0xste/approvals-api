@@ -11,11 +11,8 @@ import (
 
 	"github.com/0xste/approvals-api/cmd/approvals/config"
 	proto "github.com/0xste/approvals-api/proto/gen"
-	grpc_middleware "github.com/grpc-ecosystem/go-grpc-middleware"
-	grpc_auth "github.com/grpc-ecosystem/go-grpc-middleware/auth"
-	grpc_zap "github.com/grpc-ecosystem/go-grpc-middleware/logging/zap"
-	grpc_recovery "github.com/grpc-ecosystem/go-grpc-middleware/recovery"
-	grpc_prometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
+	grpcprom "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
+	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/pflag"
@@ -58,19 +55,6 @@ func main() {
 }
 
 func run(logger *zap.Logger, cfg *config.Config) error {
-	grpcUnaryChain := grpc.ChainUnaryInterceptor(grpc_middleware.ChainUnaryServer(
-		grpc_zap.UnaryServerInterceptor(
-			zap.NewNop(), // todo uplift bdlogger lib to unwrap access to underlying zap logger here
-			grpc_zap.WithDecider(apiGrpc.LogDecider),
-		),
-		grpc_auth.UnaryServerInterceptor(func(ctx context.Context) (context.Context, error) {
-			return ctx, nil
-		}), // a customizable (via AuthFunc) piece of auth middleware. Does nothing for now
-		grpc_recovery.UnaryServerInterceptor(),
-		apiGrpc.RequestTimeout(cfg.Server.RequestTimeout),
-		apiGrpc.Errors(logger),
-	))
-
 	registry := prometheus.NewRegistry()
 	apiServer, err := apiGrpc.New(
 		apiGrpc.WithLogger(logger),
@@ -80,15 +64,20 @@ func run(logger *zap.Logger, cfg *config.Config) error {
 		return fmt.Errorf("failed to create api server %s", err.Error())
 	}
 
-	grpcMetrics := grpc_prometheus.NewServerMetrics() // server metrics
+	grpcMetrics := grpcprom.NewServerMetrics()
 	registry.MustRegister(grpcMetrics)
 
-	grpcServer := grpc.NewServer(grpcUnaryChain,
+	grpcServer := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(
+			grpcMetrics.UnaryServerInterceptor(),
+			recovery.UnaryServerInterceptor(),
+			apiGrpc.RequestTimeout(cfg.Server.RequestTimeout),
+			apiGrpc.Errors(logger),
+		),
 		grpc.KeepaliveParams(keepalive.ServerParameters{
 			MaxConnectionAge: time.Minute * 5,
 		}),
 		grpc.StreamInterceptor(grpcMetrics.StreamServerInterceptor()),
-		grpc.UnaryInterceptor(grpcMetrics.UnaryServerInterceptor()),
 	)
 	grpcMetrics.InitializeMetrics(grpcServer)
 
