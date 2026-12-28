@@ -1,0 +1,679 @@
+# Generated Code
+
+openapi: 3.0.3
+info:
+    title: Approvals API
+    description: |-
+        Approvals that are signed, logged and verifiable. Callers authenticate with a bearer token: the
+         requester, approver and audience are always taken from it, never from a request body.
+    version: 1.0.0
+paths:
+    /v1/approvals:
+        get:
+            tags:
+                - ""
+            description: Lists the approvals the caller requested or may decide on.
+            parameters:
+                - name: pageSize
+                  in: query
+                  description: At most 100, which is also the default.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListApprovalsResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+        post:
+            tags:
+                - ""
+            description: Asks for approval. The service picks the policy from the resource and actions.
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateApprovalRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateApprovalResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/approvals/{approvalId}:
+        get:
+            tags:
+                - ""
+            parameters:
+                - name: approvalId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetApprovalResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/approvals/{approvalId}/attestation:
+        get:
+            tags:
+                - ""
+            description: Returns the signed envelopes and proof that the approval is in the log.
+            parameters:
+                - name: approvalId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetAttestationResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/approvals/{approvalId}:cancel:
+        post:
+            tags:
+                - ""
+            description: Withdraws a pending request. Requester only.
+            parameters:
+                - name: approvalId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CancelRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CancelResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/approvals/{approvalId}:decide:
+        post:
+            tags:
+                - ""
+            description: Approves or rejects. People only.
+            parameters:
+                - name: approvalId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DecideRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DecideResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/approvals/{approvalId}:revoke:
+        post:
+            tags:
+                - ""
+            description: Ends an approval early. The requester or anyone who may decide on it.
+            parameters:
+                - name: approvalId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RevokeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RevokeResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/approvals:verify:
+        post:
+            tags:
+                - ""
+            description: Checks that an approval covers a use now. Only its audience may ask.
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/VerifyRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/VerifyResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/keys:
+        get:
+            tags:
+                - ""
+            description: The public keys, as a JWK Set. Needs no authentication.
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetKeysResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/log/checkpoint:
+        get:
+            tags:
+                - ""
+            description: A signed commitment to the whole log. Needs no authentication.
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetCheckpointResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/log/proofs/consistency:
+        get:
+            tags:
+                - ""
+            parameters:
+                - name: oldSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int64
+                - name: newSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int64
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetConsistencyProofResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+    /v1/log/proofs/inclusion:
+        get:
+            tags:
+                - ""
+            parameters:
+                - name: index
+                  in: query
+                  schema:
+                    type: integer
+                    format: int64
+                - name: treeSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int64
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetInclusionProofResponse'
+                "401":
+                    $ref: '#/components/responses/UnauthorizedError'
+                "429":
+                    $ref: '#/components/responses/TooManyRequests'
+                "500":
+                    $ref: '#/components/responses/ServerError'
+                "503":
+                    $ref: '#/components/responses/ServiceUnavailable'
+components:
+    schemas:
+        Approval:
+            type: object
+            properties:
+                approvalId:
+                    type: string
+                status:
+                    type: string
+                requester:
+                    type: string
+                audience:
+                    type: string
+                resource:
+                    type: string
+                actions:
+                    type: array
+                    items:
+                        type: string
+                parameters:
+                    type: object
+                    additionalProperties:
+                        type: string
+                justification:
+                    type: string
+                policy:
+                    type: string
+                policyVersion:
+                    type: string
+                lifetime:
+                    $ref: '#/components/schemas/Duration'
+                createTime:
+                    type: string
+                    format: RFC3339
+                expireTime:
+                    type: string
+                    description: When a pending request lapses, or an approved one stops being valid.
+                    format: RFC3339
+                decisions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Decision'
+        CancelRequest:
+            type: object
+            properties:
+                approvalId:
+                    type: string
+        CancelResponse:
+            type: object
+            properties:
+                approval:
+                    $ref: '#/components/schemas/Approval'
+        CreateApprovalRequest:
+            required:
+                - resource
+                - actions
+                - audience
+            type: object
+            properties:
+                resource:
+                    type: string
+                actions:
+                    type: array
+                    items:
+                        type: string
+                audience:
+                    type: string
+                    description: The machine that will accept the approval and may call Verify on it.
+                parameters:
+                    type: object
+                    additionalProperties:
+                        type: string
+                lifetime:
+                    $ref: '#/components/schemas/Duration'
+                justification:
+                    type: string
+        CreateApprovalResponse:
+            type: object
+            properties:
+                approval:
+                    $ref: '#/components/schemas/Approval'
+        DecideRequest:
+            type: object
+            properties:
+                approvalId:
+                    type: string
+                approve:
+                    type: boolean
+        DecideResponse:
+            type: object
+            properties:
+                approval:
+                    $ref: '#/components/schemas/Approval'
+        Decision:
+            type: object
+            properties:
+                approver:
+                    type: string
+                approve:
+                    type: boolean
+                decideTime:
+                    type: string
+                    format: RFC3339
+        Duration:
+            type: object
+            properties:
+                seconds:
+                    type: integer
+                    description: 'Signed seconds of the span of time. Must be from -315,576,000,000 to +315,576,000,000 inclusive. Note: these bounds are computed from: 60 sec/min * 60 min/hr * 24 hr/day * 365.25 days/year * 10000 years'
+                    format: int64
+                nanos:
+                    type: integer
+                    description: Signed fractions of a second at nanosecond resolution of the span of time. Durations less than one second are represented with a 0 `seconds` field and a positive or negative `nanos` field. For durations of one second or more, a non-zero value for the `nanos` field must be of the same sign as the `seconds` field. Must be from -999,999,999 to +999,999,999 inclusive.
+                    format: int32
+            description: 'A Duration represents a signed, fixed-length span of time represented as a count of seconds and fractions of seconds at nanosecond resolution. It is independent of any calendar and concepts like "day" or "month". It is related to Timestamp in that the difference between two Timestamp values is a Duration and it can be added or subtracted from a Timestamp. Range is approximately +-10,000 years. # Examples Example 1: Compute Duration from two Timestamps in pseudo code.     Timestamp start = ...;     Timestamp end = ...;     Duration duration = ...;     duration.seconds = end.seconds - start.seconds;     duration.nanos = end.nanos - start.nanos;     if (duration.seconds < 0 && duration.nanos > 0) {       duration.seconds += 1;       duration.nanos -= 1000000000;     } else if (duration.seconds > 0 && duration.nanos < 0) {       duration.seconds -= 1;       duration.nanos += 1000000000;     } Example 2: Compute Timestamp from Timestamp + Duration in pseudo code.     Timestamp start = ...;     Duration duration = ...;     Timestamp end = ...;     end.seconds = start.seconds + duration.seconds;     end.nanos = start.nanos + duration.nanos;     if (end.nanos < 0) {       end.seconds -= 1;       end.nanos += 1000000000;     } else if (end.nanos >= 1000000000) {       end.seconds += 1;       end.nanos -= 1000000000;     } Example 3: Compute Duration from datetime.timedelta in Python.     td = datetime.timedelta(days=3, minutes=10)     duration = Duration()     duration.FromTimedelta(td) # JSON Mapping In JSON format, the Duration type is encoded as a string rather than an object, where the string ends in the suffix "s" (indicating seconds) and is preceded by the number of seconds, with nanoseconds expressed as fractional seconds. For example, 3 seconds with 0 nanoseconds should be encoded in JSON format as "3s", while 3 seconds and 1 nanosecond should be expressed in JSON format as "3.000000001s", and 3 seconds and 1 microsecond should be expressed in JSON format as "3.000001s".'
+        Envelope:
+            type: object
+            properties:
+                payloadType:
+                    type: string
+                payload:
+                    type: string
+                    format: bytes
+                signatures:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Signature'
+            description: A DSSE envelope (https://github.com/secure-systems-lab/dsse).
+        Error:
+            type: object
+            properties:
+                type:
+                    example: bad-request
+                    type: string
+                    description: HTTP error type
+                code:
+                    example: 16384
+                    type: integer
+                    description: Numeric error code
+                title:
+                    example: Invalid address
+                    type: string
+                    description: Short error description
+                status:
+                    example: 400
+                    type: integer
+                    description: HTTP status of the error
+                detail:
+                    example: The requested address is invalid on this protocol
+                    type: string
+                    description: Long error description
+        GetApprovalResponse:
+            type: object
+            properties:
+                approval:
+                    $ref: '#/components/schemas/Approval'
+        GetAttestationResponse:
+            type: object
+            properties:
+                approval:
+                    $ref: '#/components/schemas/Envelope'
+                decisions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Envelope'
+                log:
+                    $ref: '#/components/schemas/LogProof'
+        GetCheckpointResponse:
+            type: object
+            properties:
+                checkpoint:
+                    type: string
+                    description: In the C2SP tlog-checkpoint format.
+        GetConsistencyProofResponse:
+            type: object
+            properties:
+                hashes:
+                    type: array
+                    items:
+                        type: string
+                        format: bytes
+        GetInclusionProofResponse:
+            type: object
+            properties:
+                hashes:
+                    type: array
+                    items:
+                        type: string
+                        format: bytes
+        GetKeysResponse:
+            type: object
+            properties:
+                keys:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Key'
+        Key:
+            type: object
+            properties:
+                kty:
+                    type: string
+                kid:
+                    type: string
+                use:
+                    type: string
+                alg:
+                    type: string
+                crv:
+                    type: string
+                x:
+                    type: string
+                pub:
+                    type: string
+        ListApprovalsResponse:
+            type: object
+            properties:
+                approvals:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Approval'
+                nextPageToken:
+                    type: string
+        LogProof:
+            type: object
+            properties:
+                index:
+                    type: integer
+                    format: int64
+                treeSize:
+                    type: integer
+                    format: int64
+                hashes:
+                    type: array
+                    items:
+                        type: string
+                        format: bytes
+                checkpoint:
+                    type: string
+                    description: The signed checkpoint for tree_size.
+                entry:
+                    type: string
+                    description: The logged bytes, whose hash the proof is for.
+                    format: bytes
+        RevokeRequest:
+            type: object
+            properties:
+                approvalId:
+                    type: string
+        RevokeResponse:
+            type: object
+            properties:
+                approval:
+                    $ref: '#/components/schemas/Approval'
+        Signature:
+            type: object
+            properties:
+                keyid:
+                    type: string
+                sig:
+                    type: string
+                    format: bytes
+        VerifyRequest:
+            type: object
+            properties:
+                approval:
+                    $ref: '#/components/schemas/Envelope'
+                presenter:
+                    type: string
+                    description: Who presented the approval to the caller, which must have authenticated them.
+                resource:
+                    type: string
+                action:
+                    type: string
+                parameters:
+                    type: object
+                    additionalProperties:
+                        type: string
+        VerifyResponse:
+            type: object
+            properties:
+                valid:
+                    type: boolean
+                reason:
+                    type: string
+                    description: Why it is not valid.
+    responses:
+        UnauthorizedError:
+            description: Invalid or expired token
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example: {"type": "unauthorized", "title": "Invalid Token", "status": 401}
+        TooManyRequests:
+            description: Rate limit exceeded
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example: {"type": "too-many-requests", "title": "Too Many Requests", "status": 429, "detail": "Request rate limits have been exceeded. Try again after a few seconds."}
+        ServerError:
+            description: An internal server error happened
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example: {"type": "internal-server-error", "title": "Internal Server Error", "status": 500}
+        ServiceUnavailable:
+            description: The resource you are trying to access is currently unavailable
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example: {"type": "unavailable", "title": "Unavailable", "status": 503}
+    securitySchemes:
+        bearerAuth:
+            type: http
+            description: |-
+                `Authorization: Bearer <Token>` header must be set to authenticate API requests.
+                You can create tokens in the "Configure"
+            scheme: bearer
+            bearerFormat: Opaque
+            x-default: 2go1YqUcuAr4WZ2-3WgSD3c7qpatZqQuNWhTVBldKZnTSUtw
+        apiKeyAuthHeader:
+            type: apiKey
+            description: '`X-API-Key: <Token>` header must be set to authenticate API requests.'
+            name: X-API-Key
+            in: header
+            x-default: 2go1YqUcuAr4WZ2-3WgSD3c7qpatZqQuNWhTVBldKZnTSUtw
+        apiKeyAuth:
+            type: apiKey
+            description: A query param `?apiKey=<Token>` also can be used to authenticate API requests.
+            name: apiKey
+            in: query
+            x-default: 2go1YqUcuAr4WZ2-3WgSD3c7qpatZqQuNWhTVBldKZnTSUtw
+security:
+    - bearerAuth: []
+      apiKeyAuthHeader: []
+tags:
+    - name: ""

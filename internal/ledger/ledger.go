@@ -97,8 +97,11 @@ func (l *Ledger) write(ctx context.Context, prepare func(*sql.Tx) (Change, error
 		return nil, err
 	}
 	defer func() {
+		// Only wrap when the rollback fails too: callers' error types must survive.
 		if err != nil {
-			err = errors.Join(err, tx.Rollback())
+			if rollbackErr := tx.Rollback(); rollbackErr != nil {
+				err = errors.Join(err, rollbackErr)
+			}
 		}
 	}()
 	c, err := prepare(tx)
