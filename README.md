@@ -56,3 +56,6 @@ Verify where an image was built:
 ```sh
 gh attestation verify oci://ghcr.io/0xste/approvals-api:latest --repo 0xste/approvals-api
 ```
+
+## License
+[Apache-2.0](LICENSE)
