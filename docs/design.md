@@ -1,6 +1,6 @@
 # Design: cryptographically native approvals
 
-Status: **proposal, for review**. Nothing here is implemented.
+Status: **approved** (2026-12-28). Not yet implemented.
 
 ## Intent
 The service issues signed claims that an approval happened, and verifies them. Callers never handle keys.
@@ -66,9 +66,22 @@ Keys stay in a KMS or HSM. Public keys are published as a JWK Set
 Offline verification cannot see revocation: use `Verify` for anything destructive.
 
 ### Identity
-[Clerk](https://clerk.com/docs) first. The service verifies Clerk's JWT against Clerk's published keys
-and takes the caller's identity from it. `IdentityProvider` gains `IDP_CLERK`. How machine callers
-authenticate is still to be designed.
+[Clerk](https://clerk.com/docs) first, for people and machines: session tokens for people, and
+[JWT machine tokens](https://clerk.com/changelog/2026-02-24-m2m-jwt-tokens) for services and agents.
+Both are checked against Clerk's published keys, with no call to Clerk per request. Machine tokens
+cannot be revoked, so keep them short lived. `IdentityProvider` gains `IDP_CLERK`.
+
+### Policy
+This service evaluates policy. A policy is a list of rules that must **all** pass, each "at least N
+approvers holding role R". The requester never counts, one person counts once per policy, and any
+rejection rejects. The evaluator sits behind a small interface, so conditions on parameters or time can
+be added later with [OPA](https://www.openpolicyagent.org) without changing the API.
+
+### Storage and keys
+SQLite (a pure Go driver, so the binary stays static), on a mounted volume. One running instance.
+Signing keys are local files for now, behind a signer interface. AWS KMS and anchoring checkpoints in
+S3 Object Lock come later: **until checkpoints are anchored, the log is not evidence against the
+operator of the service.**
 
 ### Transparency log
 The service produces it. Every request, decision, approval, cancellation and revocation is appended to a
@@ -113,13 +126,14 @@ Users, roles and functions stay, renamed to `lower_snake_case` with paging.
 1. DSSE with in-toto statements.
 2. Reusable while provenance and scope hold.
 3. Each decision is signed, as well as the result.
-4. Clerk is the first identity provider.
+4. Clerk is the first identity provider, for people and machines.
 5. The longest approval lifetime is one global setting, 1 hour by default. A longer request is rejected,
    not shortened.
+6. Two signatures on every envelope, ML-DSA-65
+   ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) and Ed25519, both required.
+7. SQLite storage, local keys first, and N-of-role policy rules.
 
-## Proposed, not yet confirmed
-- Sign each envelope twice, with ML-DSA-65 ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) and
-  Ed25519, and require both.
-- AWS KMS behind a small signer interface, with a local key for development. Above 4 KB it needs
-  `EXTERNAL_MU`, so the signer hashes first.
-- Where checkpoints are anchored.
+## Later
+- AWS KMS signer. Above 4 KB it needs `EXTERNAL_MU`, so hash first.
+- Checkpoints anchored outside the service.
+- OPA policies.
