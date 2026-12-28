@@ -85,7 +85,7 @@ func freeAddress(t *testing.T) string {
 }
 
 // start builds and runs the service, and stops it when the test ends.
-func start(t *testing.T) (api, metrics string) {
+func start(t *testing.T, env ...string) (api, metrics string) {
 	t.Helper()
 	binary := filepath.Join(t.TempDir(), "approvals")
 	if out, err := exec.Command("go", "build", "-o", binary, "../cmd/approvals").CombinedOutput(); err != nil {
@@ -95,6 +95,7 @@ func start(t *testing.T) (api, metrics string) {
 	service := exec.Command(binary)
 	service.Env = append(os.Environ(),
 		"APPROVALS_HTTP_PORT="+httpAddr, "APPROVALS_GRPC_PORT="+grpcAddr, "APPROVALS_PROM_PORT="+promAddr)
+	service.Env = append(service.Env, env...)
 	service.Stdout, service.Stderr = os.Stdout, os.Stderr
 	if err := service.Start(); err != nil {
 		t.Fatal(err)
@@ -121,7 +122,9 @@ func start(t *testing.T) (api, metrics string) {
 }
 
 func TestFeatures(t *testing.T) {
-	api, metrics := start(t)
+	clerk := fakeIssuer(t)
+	api, metrics := start(t, "APPROVALS_AUTH_ISSUER="+clerk.url, "APPROVALS_POLICY_FILE=../examples/policies.json",
+		"APPROVALS_DATA_DIR="+t.TempDir())
 	suite := godog.TestSuite{
 		ScenarioInitializer: func(sc *godog.ScenarioContext) {
 			s := &scenario{}
@@ -129,6 +132,7 @@ func TestFeatures(t *testing.T) {
 				*s = scenario{api: api, metrics: metrics}
 				return ctx, nil
 			})
+			approvalSteps(sc, &flow{api: api, clerk: clerk})
 			sc.When(`^a client sends (GET|POST) "([^"]*)"$`, s.send)
 			sc.Then(`^the response status is (\d+)$`, s.statusIs)
 			sc.Then(`^the response mentions "([^"]*)"$`, s.mentions)
