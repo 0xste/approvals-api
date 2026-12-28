@@ -11,3 +11,9 @@ docker run --read-only --cap-drop=ALL --security-opt=no-new-privileges -p 8080:8
 ```
 
 The service has no authentication or TLS yet: don't expose it to an untrusted network.
+
+Verify where an image was built:
+
+```sh
+gh attestation verify oci://ghcr.io/0xste/approvals-api:latest --repo 0xste/approvals-api
+```
