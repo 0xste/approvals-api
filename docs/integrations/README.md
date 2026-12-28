@@ -33,6 +33,7 @@ service treats it as an opaque string: a new system needs a policy and a checker
 | [Your service](applications.md) | `app://billing/customers/123` | `refund` | `amount`, `currency` |
 
 ## Changes the API needs first
+Detail in [api-changes.md](api-changes.md).
 1. **A `subject` on each approval**, defaulting to the requester. Today only the requester can use an
    approval, but the one who asks (a person, a pipeline) is often not the one who acts. This changes
    design decision 2.
