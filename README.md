@@ -2,7 +2,8 @@
 
 API for approvals that are signed, logged and verifiable, over gRPC and HTTP. A service asks, people
 with the right roles decide, and the result is a signed attestation the receiving service can check.
-See the [design](docs/design.md) and the [OpenAPI file](docs/openapi/approvals-v1/openapi.yaml).
+See the [design](docs/design.md), the [OpenAPI file](docs/openapi/approvals-v1/openapi.yaml) and, proposed,
+[how any system can gate on an approval](docs/integrations/README.md).
 
 The older user, role and function endpoints are not built and return 501.
 
