@@ -33,25 +33,41 @@ Access to the service is assumed to be tightly secured.
 `PENDING` to one of `APPROVED`, `REJECTED`, `EXPIRED` or `CANCELLED`. An `APPROVED` request can later be `REVOKED`.
 Decisions are append-only. A policy, fixed when the request is made, says who can decide and how many must.
 
-### The signed artefact
-A JWT ([RFC 7519](https://www.rfc-editor.org/rfc/rfc7519)) signed as a JWS
-([RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)), so any language can verify it.
+### The signed artefacts
+[DSSE](https://github.com/secure-systems-lab/dsse) envelopes
+(`payloadType: application/vnd.in-toto+json`) holding [in-toto](https://github.com/in-toto/attestation)
+statements. The service signs; callers and approvers never hold keys. There are two predicate types:
 
-| Claim | Meaning |
+- **Decision**, one per approver: approval id, approver, approve or reject, time, policy version.
+- **Approval**, the result: what follows, plus the SHA-256 digest of every decision envelope behind it.
+
+| Field | Meaning |
 |---|---|
-| `iss`, `aud` | this service, and who the approval is for |
-| `sub` | the requester |
-| `jti` | the approval id |
-| `iat`, `nbf`, `exp` | validity; short lived by default |
-| `action`, `resource` | what was approved |
-| `params_sha256` | hash of the exact parameters, so they cannot be swapped |
-| `approvers`, `policy` | who approved, under which policy version |
+| `subject` | the resource, by name and digest |
+| `predicate.approvalId` | the approval |
+| `predicate.requester`, `audience` | who may use it, and where |
+| `predicate.scope` | allowed actions and parameter constraints |
+| `predicate.notBefore`, `expiresAt` | validity |
+| `predicate.approvers`, `policy`, `decisions` | provenance |
 
-- One algorithm, set by the server (`ES256` or `EdDSA`). Verifiers reject any other, including `none`
-  ([RFC 8725](https://www.rfc-editor.org/rfc/rfc8725)).
-- Keys stay in a KMS or HSM. Public keys are published as a JWK Set
-  ([RFC 7517](https://www.rfc-editor.org/rfc/rfc7517)) with a `kid`, and rotate with overlap.
-- Verifying a signature offline cannot see revocation. `Verify` can, so use it for anything destructive.
+An approval can be used any number of times while its provenance and scope hold. It is valid for a use only if:
+
+1. The envelope and every referenced decision verify, with a key and algorithm the service publishes.
+   `keyid` is only a hint.
+2. The decisions satisfy the named policy version.
+3. The resource, action and parameters are inside the scope, and the time is inside the validity window.
+4. The presenter is the authenticated `requester`, at the named `audience`. A reusable approval must not
+   work for whoever copies it.
+5. It has not been revoked.
+
+Keys stay in a KMS or HSM. Public keys are published as a JWK Set
+([RFC 7517](https://www.rfc-editor.org/rfc/rfc7517)) with stable ids, and rotate with overlap.
+Offline verification cannot see revocation: use `Verify` for anything destructive.
+
+### Identity
+[Clerk](https://clerk.com/docs) first. The service verifies Clerk's JWT against Clerk's published keys
+and takes the caller's identity from it. `IdentityProvider` gains `IDP_CLERK`. How machine callers
+authenticate is still to be designed.
 
 ### API
 ```proto
@@ -64,8 +80,8 @@ service ApprovalService {
   rpc Decide(DecideRequest) returns (DecideResponse);       // POST /v1/approvals/{approval_id}:decide
   rpc Cancel(CancelRequest) returns (CancelResponse);       // POST /v1/approvals/{approval_id}:cancel
   rpc Revoke(RevokeRequest) returns (RevokeResponse);       // POST /v1/approvals/{approval_id}:revoke
-  rpc IssueToken(IssueTokenRequest) returns (IssueTokenResponse); // POST /v1/approvals/{approval_id}:issue
-  rpc Verify(VerifyRequest) returns (VerifyResponse);       // POST /v1/tokens:verify
+  rpc GetAttestation(GetAttestationRequest) returns (GetAttestationResponse); // GET /v1/approvals/{approval_id}/attestation
+  rpc Verify(VerifyRequest) returns (VerifyResponse);       // POST /v1/approvals:verify
 }
 ```
 The requester and approver are taken from the authenticated caller, never from the request body.
@@ -75,8 +91,12 @@ Users, roles and functions stay, renamed to `lower_snake_case` with paging.
 - Authenticate every caller (OIDC or mTLS): the claims are only as true as the identity behind them.
 - An append-only, tamper-evident audit log of requests, decisions, issues and revocations.
 
-## To decide
-1. JWT, or [DSSE](https://github.com/secure-systems-lab/dsse) with in-toto statements for the Sigstore tooling?
-2. May an approval be used once, or many times until it expires?
-3. Do we sign each approver's decision too, or only the final result?
-4. Which identity provider comes first?
+## Decided
+1. DSSE with in-toto statements.
+2. Reusable while provenance and scope hold.
+3. Each decision is signed, as well as the result.
+4. Clerk is the first identity provider.
+
+## Still open
+- Signing algorithm (`ES256` or `Ed25519`) and which KMS.
+- Longest allowed lifetime for a reusable approval.
