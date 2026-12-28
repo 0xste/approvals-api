@@ -59,6 +59,7 @@ An approval can be used any number of times while its provenance and scope hold.
 4. The presenter is the authenticated `requester`, at the named `audience`. A reusable approval must not
    work for whoever copies it.
 5. It has not been revoked.
+6. Its inclusion proof matches a checkpoint signed by the service.
 
 Keys stay in a KMS or HSM. Public keys are published as a JWK Set
 ([RFC 7517](https://www.rfc-editor.org/rfc/rfc7517)) with stable ids, and rotate with overlap.
@@ -68,6 +69,24 @@ Offline verification cannot see revocation: use `Verify` for anything destructiv
 [Clerk](https://clerk.com/docs) first. The service verifies Clerk's JWT against Clerk's published keys
 and takes the caller's identity from it. `IdentityProvider` gains `IDP_CLERK`. How machine callers
 authenticate is still to be designed.
+
+### Transparency log
+The service produces it. Every request, decision, approval, cancellation and revocation is appended to a
+Merkle tree log ([RFC 9162](https://www.rfc-editor.org/rfc/rfc9162)), using
+[`sumdb/tlog`](https://pkg.go.dev/golang.org/x/mod/sumdb/tlog) rather than our own tree code.
+
+- An entry holds the digest of the signed envelope, not personal data: the log can never be edited.
+- An approval is returned only after its entry is in the log, with an inclusion proof and a signed
+  checkpoint ([format](https://github.com/C2SP/C2SP/blob/main/tlog-checkpoint.md)).
+- Consistency proofs show that a newer checkpoint only adds to an older one.
+- Checkpoints are also sent somewhere the service cannot rewrite, such as write-once storage or an
+  independent witness. Without that, whoever holds the service and its key could replace the log.
+
+```proto
+rpc GetCheckpoint(GetCheckpointRequest) returns (GetCheckpointResponse);          // GET /v1/log/checkpoint
+rpc GetInclusionProof(GetInclusionProofRequest) returns (GetInclusionProofResponse);
+rpc GetConsistencyProof(GetConsistencyProofRequest) returns (GetConsistencyProofResponse);
+```
 
 ### API
 ```proto
@@ -89,7 +108,6 @@ Users, roles and functions stay, renamed to `lower_snake_case` with paging.
 
 ### Still needed even with a secured network
 - Authenticate every caller (OIDC or mTLS): the claims are only as true as the identity behind them.
-- An append-only, tamper-evident audit log of requests, decisions, issues and revocations.
 
 ## Decided
 1. DSSE with in-toto statements.
@@ -104,3 +122,4 @@ Users, roles and functions stay, renamed to `lower_snake_case` with paging.
   Ed25519, and require both.
 - AWS KMS behind a small signer interface, with a local key for development. Above 4 KB it needs
   `EXTERNAL_MU`, so the signer hashes first.
+- Where checkpoints are anchored.
